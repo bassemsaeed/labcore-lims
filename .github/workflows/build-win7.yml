@@ -26,8 +26,7 @@ jobs:
         run: |
           cargo +nightly build --release `
             --target i686-win7-windows-msvc `
-            -Z build-std=std,panic_abort `
-            -Z build-std-features=panic_immediate_abort
+            -Z build-std=std,panic_unwind
 
       - name: Verify PE subsystem and imports (Windows 7 check)
         shell: pwsh
