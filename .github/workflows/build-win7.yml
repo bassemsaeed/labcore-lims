@@ -97,8 +97,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete v0.1.0 --yes 2>/dev/null || true
-          gh release create v0.1.0 \
+          gh release delete v0.1.0 -R "${{ github.repository }}" --yes 2>/dev/null || true
+          gh release create v0.1.0 -R "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
             dist/labcore-win7-x86/labcore-win7-x86.exe \
             dist/labcore-linux-x86_64/labcore-linux-x86_64.tar.gz \
             dist/labcore-linux-x86_64/labcore-linux-x86_64 \
