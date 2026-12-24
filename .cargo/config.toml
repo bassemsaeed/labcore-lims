@@ -1,13 +1,12 @@
 # Windows 7 32-bit (x86 / i686) target configuration
 # Runs natively on both 32-bit and 64-bit Windows 7 SP1, Windows 8/8.1, Windows 10, and Windows 11.
+# Subsystem version & entry point are configured cleanly by `oldwin::overwrite_subsystem` in build.rs.
 [target.i686-win7-windows-msvc]
 rustflags = [
     "-C", "target-feature=+crt-static",
-    "-C", "link-arg=/SUBSYSTEM:WINDOWS,6.01",
 ]
 
 [target.x86_64-win7-windows-msvc]
 rustflags = [
     "-C", "target-feature=+crt-static",
-    "-C", "link-arg=/SUBSYSTEM:WINDOWS,6.01",
 ]
