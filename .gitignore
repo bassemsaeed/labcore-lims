@@ -1,0 +1,8 @@
+/target/
+/data/
+/backups/
+/reports_out/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

@@ -1,0 +1,44 @@
+[package]
+name = "labcore"
+version = "0.1.0"
+edition = "2021"
+description = "White-label bilingual Arabic/English Clinical Laboratory Information Management System (LIMS) built for Egyptian labs and Windows 7 32-bit compatibility."
+
+[dependencies]
+# Modern GUI with cosmic-text (full Arabic shaping + RTL/Bidi) and tiny-skia CPU renderer (safe on Win7 GPUs)
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "advanced", "svg", "image", "tokio", "x11", "wayland"] }
+
+# Local embedded SQLite database (statically bundled, zero external DLLs)
+rusqlite = { version = "0.32", features = ["bundled", "chrono", "backup"] }
+
+# Pure-Rust modern RTL/LTR PDF typesetting & in-app PNG preview
+typst = "0.13"
+typst-pdf = "0.13"
+typst-render = "0.13"
+
+# Serialization, dates, auth, utilities
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+argon2 = "0.5"
+rand_core = { version = "0.6", features = ["getrandom"] }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+thiserror = "2"
+
+# Native file dialog for Logo / Signature / PDF export
+rfd = "0.15"
+
+# Windows 7 32-bit/64-bit runtime compatibility & native shell printing
+[target.'cfg(target_os = "windows")'.dependencies]
+oldwin-targets = { version = "0.2", features = ["win7", "vc-ltl5"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+oldwin = { version = "0.2", features = ["win7", "vc-ltl5"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true

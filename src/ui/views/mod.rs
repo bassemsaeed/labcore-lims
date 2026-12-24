@@ -1,0 +1,9 @@
+pub mod admin;
+pub mod dashboard;
+pub mod designer;
+pub mod encyclopedia;
+pub mod finance;
+pub mod login;
+pub mod new_order;
+pub mod patients;
+pub mod worklist;

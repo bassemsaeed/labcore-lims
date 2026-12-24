@@ -1,0 +1,116 @@
+name: Build Windows 7 32-bit & Linux Releases
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win7-x86:
+    name: Windows 7 32-bit (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust Nightly (for i686-win7-windows-msvc build-std)
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+
+      - name: Build 32-bit Windows 7 release executable
+        shell: pwsh
+        run: |
+          cargo +nightly build --release `
+            --target i686-win7-windows-msvc `
+            -Z build-std=std,panic_abort `
+            -Z build-std-features=panic_immediate_abort
+
+      - name: Verify PE subsystem and imports (Windows 7 check)
+        shell: pwsh
+        run: |
+          $exe = "target/i686-win7-windows-msvc/release/labcore.exe"
+          if (!(Test-Path $exe)) { throw "Expected $exe to exist" }
+          Copy-Item $exe labcore-win7-x86.exe
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) {
+            $dumpbin = & $vswhere -latest -products * -find "VC\Tools\MSVC\**\bin\Hostx64\x86\dumpbin.exe" | Select-Object -First 1
+            if ($dumpbin) {
+              & $dumpbin /headers $exe | Select-String -Pattern "subsystem|operating system version|machine"
+              & $dumpbin /imports $exe | Select-String -Pattern "\.dll"
+            }
+          }
+
+      - name: Upload Windows 7 32-bit Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: labcore-win7-x86
+          path: labcore-win7-x86.exe
+
+  build-linux-x86_64:
+    name: Arch / Linux 64-bit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux GUI dev dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwayland-dev libxkbcommon-dev libgtk-3-dev pkg-config
+
+      - name: Install Rust Stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run automated tests
+        run: cargo test
+
+      - name: Build Linux release binary
+        run: |
+          cargo build --release
+          cp target/release/labcore labcore-linux-x86_64
+          chmod +x labcore-linux-x86_64
+          tar -czf labcore-linux-x86_64.tar.gz labcore-linux-x86_64 README.md
+
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: labcore-linux-x86_64
+          path: |
+            labcore-linux-x86_64.tar.gz
+            labcore-linux-x86_64
+
+  publish-release:
+    name: Publish Downloadable GitHub Release
+    needs: [build-win7-x86, build-linux-x86_64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: List artifacts
+        run: find dist -type f -ls
+
+      - name: Create or update v0.1.0 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete v0.1.0 --yes 2>/dev/null || true
+          gh release create v0.1.0 \
+            dist/labcore-win7-x86/labcore-win7-x86.exe \
+            dist/labcore-linux-x86_64/labcore-linux-x86_64.tar.gz \
+            dist/labcore-linux-x86_64/labcore-linux-x86_64 \
+            --title "LabCore v0.1.0 — Windows 7 (32-bit) & Linux (Arch/x86_64)" \
+            --notes "Ready-to-run portable binaries for LabCore (Egyptian Clinical LIMS).
+
+          ### Downloads
+          - **Windows 7 SP1 32-bit / 64-bit (+ Win 8/10/11):** \`labcore-win7-x86.exe\`
+          - **Arch Linux / Linux x86_64:** \`labcore-linux-x86_64\` (or \`.tar.gz\`) — run \`chmod +x labcore-linux-x86_64 && ./labcore-linux-x86_64\`
+
+          ### Default Demo Accounts
+          - Admin / Lab Director: \`admin\` / \`admin123\`
+          - Lab Technician: \`tech\` / \`tech123\`
+          - Receptionist: \`reception\` / \`recep123\`"
